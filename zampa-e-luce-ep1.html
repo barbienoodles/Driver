@@ -1,0 +1,784 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Zampa e Luce · Episodio 1</title>
+<meta name="description" content="Le avventure di Zampa e Luce – Episodio 1: Il Giorno della Pioggia Gentile. Animazione interattiva a basso carico sensoriale.">
+<style>
+  :root{
+    --dur: 2s;                                   /* durata minima di ogni transizione (scalata dalla velocità) */
+    --ease: cubic-bezier(0.4, 0.0, 0.2, 1);
+    --page: #E6E1D8;
+    --wall: #EFECE6;
+    --ink: #5E5348;
+    --ink-soft: #8C8172;
+    --card: #F7F3EC;
+    --line: #DDD3C4;
+    --accent: #C9A877;
+    --key: #7A5636;
+  }
+  *{ box-sizing: border-box; }
+  html,body{ margin:0; height:100%; }
+  body{
+    background: var(--page);
+    color: var(--ink);
+    font-family: "Nunito", Verdana, "DejaVu Sans", sans-serif;
+    display: grid; place-items: center;
+    overflow: hidden;
+  }
+  #stage{
+    position: relative;
+    width: min(100vw, 177.78vh);
+    aspect-ratio: 16 / 9;
+    background: var(--wall);
+    overflow: hidden;
+    container-type: inline-size;
+  }
+  @media (min-width: 900px){ #stage{ border-radius: 18px; width: min(96vw, 170vh); } }
+
+  #art{ position:absolute; inset:0; width:100%; height:100%; display:block; }
+  .scene{ opacity:0; transition: opacity var(--dur) var(--ease); }
+  .scene.on{ opacity:1; }
+
+  /* ---------- barra di avanzamento ---------- */
+  #progress{
+    position:absolute; top:0; left:0; right:0; height: max(4px, .45cqw);
+    background: #E2DCD0; opacity:0; transition: opacity var(--dur) var(--ease);
+  }
+  #progress.on{ opacity:1; }
+  #progress i{ display:block; height:100%; width:0; background: var(--accent); border-radius: 0 4px 4px 0; }
+
+  /* ---------- sottotitoli ---------- */
+  #sub{
+    position:absolute; left:50%; bottom:3.2%; transform:translateX(-50%);
+    width: 74%; min-height: 11.5%;
+    display:grid; place-items:center;
+    background: var(--card); border: 2px solid var(--line); border-radius: 2.2cqw;
+    padding: 1.1cqw 2.4cqw;
+    font-size: clamp(14px, 2.35cqw, 34px); line-height:1.35; text-align:center;
+    color: var(--ink);
+    opacity:0; transition: opacity var(--dur) var(--ease);
+  }
+  #sub.on{ opacity:1; }
+  #sub span{ grid-area:1/1; opacity:0; transition: opacity var(--dur) var(--ease); }
+  #sub span.on{ opacity:1; }
+  #sub b{ font-weight:800; color: var(--key); }
+
+  /* ---------- pulsanti ---------- */
+  .soft-btn{
+    font: inherit; color: var(--ink);
+    background: var(--card); border: 2px solid var(--line); border-radius: 999px;
+    padding: .55em 1.2em; cursor:pointer;
+    transition: background-color var(--dur) var(--ease), border-color var(--dur) var(--ease), opacity var(--dur) var(--ease);
+  }
+  .soft-btn:hover{ background:#ECE5D8; border-color:#D2C5B1; }
+  .soft-btn:focus-visible, .chip:focus-visible, .switch:focus-visible{ outline: 3px solid var(--accent); outline-offset: 3px; }
+  .soft-btn.primary{ background:#EBDDC2; border-color:#D9C39E; }
+  .soft-btn.primary:hover{ background:#E5D4B4; }
+
+  #next{
+    position:absolute; right:2%; bottom:5.2%;
+    font-size: clamp(12px, 1.5cqw, 20px);
+    opacity:0; pointer-events:none;
+  }
+  #next.on{ opacity:.9; pointer-events:auto; }
+
+  /* ---------- pannello opzioni ---------- */
+  #menuBtn{
+    position:absolute; top:2.2%; right:1.6%;
+    font-size: clamp(12px, 1.35cqw, 18px);
+    padding:.45em .9em; opacity:.85; z-index: 5;
+  }
+  #panel{
+    position:absolute; top: calc(2.2% + max(40px, 3.8cqw)); right:1.6%;
+    width: max(230px, 22cqw);
+    max-height: calc(100% - 2.2% - max(48px, 4.6cqw)); overflow:auto;
+    background: var(--card); border:2px solid var(--line); border-radius: 18px;
+    padding: 14px 16px; font-size: clamp(13px, 1.25cqw, 17px);
+    opacity:0; pointer-events:none; z-index: 5;
+    transition: opacity var(--dur) var(--ease);
+  }
+  #panel.open{ opacity:1; pointer-events:auto; }
+  #panel h2{ font-size:1em; margin:0 0 10px; color: var(--ink-soft); font-weight:700; }
+  .row{ display:flex; align-items:center; justify-content:space-between; gap:10px; margin: 10px 0; }
+  .switch{
+    width: 52px; height: 28px; border-radius: 99px; border: 2px solid var(--line);
+    background:#E4DED3; position:relative; cursor:pointer; flex:none;
+    transition: background-color var(--dur) var(--ease);
+  }
+  .switch::after{
+    content:""; position:absolute; top:3px; left:3px; width:18px; height:18px; border-radius:50%;
+    background: #FAF6EE; border:1px solid #D2C7B6;
+    transition: transform var(--dur) var(--ease);
+  }
+  .switch[aria-checked="true"]{ background:#CFDACD; }
+  .switch[aria-checked="true"]::after{ transform: translateX(24px); }
+  .chips{ display:flex; gap:6px; }
+  .chip{
+    font: inherit; font-size:.92em; cursor:pointer; color: var(--ink);
+    background:#EFEAE1; border:2px solid var(--line); border-radius: 12px; padding:.35em .6em;
+    transition: background-color var(--dur) var(--ease), border-color var(--dur) var(--ease);
+    text-align:center; line-height:1.15;
+  }
+  .chip small{ display:block; font-size:.78em; color: var(--ink-soft); }
+  .chip[aria-pressed="true"]{ background:#EBDDC2; border-color:#D9C39E; }
+  #panel .soft-btn{ width:100%; margin-top:6px; }
+
+  /* ---------- schermate titolo / fine ---------- */
+  .overlay{
+    position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center;
+    gap: 2.2cqw; background: var(--wall); text-align:center; padding: 4%;
+    opacity:1; transition: opacity var(--dur) var(--ease);
+  }
+  .overlay.hidden{ opacity:0; pointer-events:none; }
+  .overlay h1{ margin:0; font-size: clamp(22px, 4.2cqw, 60px); font-weight:800; color:#6A5A4A; letter-spacing:.01em; }
+  .overlay p{ margin:0; font-size: clamp(14px, 2.1cqw, 30px); color: var(--ink-soft); }
+  .overlay .btns{ display:flex; gap: 1.6cqw; flex-wrap:wrap; justify-content:center; font-size: clamp(14px, 1.8cqw, 24px); }
+  .overlay svg{ width: clamp(110px, 17cqw, 240px); height:auto; }
+  #end{ background: rgba(239,236,230,.92); }
+</style>
+</head>
+<body>
+<div id="stage">
+  <svg id="art" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Animazione: Zampa e Luce nel giorno di pioggia">
+    <defs>
+      <radialGradient id="amberGlow" cx="50%" cy="50%" r="50%">
+        <stop offset="0" stop-color="#E2B87D" stop-opacity=".55"/>
+        <stop offset=".6" stop-color="#E2B87D" stop-opacity=".18"/>
+        <stop offset="1" stop-color="#E2B87D" stop-opacity="0"/>
+      </radialGradient>
+      <radialGradient id="breathGlow" cx="50%" cy="50%" r="50%">
+        <stop offset="0" stop-color="#E2B87D" stop-opacity=".42"/>
+        <stop offset=".75" stop-color="#E2B87D" stop-opacity=".22"/>
+        <stop offset="1" stop-color="#E2B87D" stop-opacity="0"/>
+      </radialGradient>
+      <linearGradient id="glassFog" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#A5B8C4"/>
+        <stop offset="1" stop-color="#B6C5CE"/>
+      </linearGradient>
+    </defs>
+    <g id="scenes"></g>
+  </svg>
+
+  <div id="progress" aria-hidden="true"><i></i></div>
+
+  <div id="sub" aria-live="polite"><span></span><span></span></div>
+
+  <button id="next" class="soft-btn" type="button" aria-label="Scena successiva">Avanti ›</button>
+
+  <!-- schermata iniziale -->
+  <div id="title" class="overlay">
+    <svg viewBox="0 0 240 240" aria-hidden="true" id="yinyang"></svg>
+    <h1>Le avventure di Zampa e Luce</h1>
+    <p>Episodio 1 · Il Giorno della Pioggia Gentile</p>
+    <div class="btns">
+      <button class="soft-btn primary" type="button" data-start="auto">Auto-Play Calmo</button>
+      <button class="soft-btn" type="button" data-start="manual">Passo dopo passo</button>
+    </div>
+  </div>
+
+  <!-- schermata finale -->
+  <div id="end" class="overlay hidden">
+    <h1>Fine dell'Episodio 1</h1>
+    <p>Un respiro, una goccia, una tenda… e un abbraccio.</p>
+    <div class="btns"><button class="soft-btn primary" type="button" data-restart>Ricomincia</button></div>
+  </div>
+
+  <!-- pannello opzioni -->
+  <button id="menuBtn" class="soft-btn" type="button" aria-expanded="false" aria-controls="panel">Opzioni</button>
+  <div id="panel" role="dialog" aria-label="Opzioni">
+    <h2>Opzioni</h2>
+    <div class="row"><span id="lblRain">Suono Pioggia</span><button class="switch" id="rainSw" role="switch" aria-checked="false" aria-labelledby="lblRain"></button></div>
+    <div class="row"><span id="lblAuto">Auto-Play Calmo</span><button class="switch" id="autoSw" role="switch" aria-checked="false" aria-labelledby="lblAuto"></button></div>
+    <div class="row"><span>Velocità</span>
+      <div class="chips">
+        <button class="chip" type="button" data-speed="0.75" aria-pressed="false">0.75x<small>Molto Calmo</small></button>
+        <button class="chip" type="button" data-speed="1" aria-pressed="true">1.0x<small>Normale</small></button>
+      </div>
+    </div>
+    <button class="soft-btn" type="button" data-restart>Ricomincia</button>
+  </div>
+</div>
+
+<script>
+(() => {
+"use strict";
+
+/* =========================================================
+   PALETTE LOW-AROUSAL (nessun #FFFFFF, nessun #000000)
+   ========================================================= */
+const C = {
+  wall:'#EFECE6', floor:'#E4DDD1', base:'#DDD5C8', sky:'#A5B8C4', rain:'#C4D1D9',
+  sage:'#8FA998', sageDark:'#7F9988', sageLight:'#A9BDAE', amber:'#E2B87D',
+  frame:'#CDBFAC', sill:'#C4B5A0', rug:'#D8D1C2', rugEdge:'#CBC2B0',
+  ocra:'#D9B86C', polvere:'#6E859B', terracotta:'#B87A56',
+  crema:'#FAF6EE', cremaLine:'#D8CFC2', tortora:'#7D7872', tortoraCaldo:'#9C8F82',
+  skin:'#E8C7A6', skinAdult:'#E1BE9C', hairZ:'#7A5A43', hairL:'#8A6248', hairA:'#6B5848',
+  eye:'#4A4038', mouth:'#9C6B55', blush:'#E3B19C', perla:'#F2ECE2', perlaLine:'#D9CFC0',
+  box:'#C4A27E', boxLine:'#B08E6B', cushion:'#A9C1CF', cushionLine:'#97AFBE',
+  paper:'#F3EDE1', paperLine:'#DCCFBC',
+  rb:['#D9A9A0','#E6C49B','#E3D6A2','#A9C3A8','#A3B9CB','#B7AACB']
+};
+
+/* =========================================================
+   EASING  cubic-bezier(0.4, 0.0, 0.2, 1)  (stesso della CSS)
+   ========================================================= */
+function bezier(p1x,p1y,p2x,p2y){
+  const cx=3*p1x, bx=3*(p2x-p1x)-cx, ax=1-cx-bx;
+  const cy=3*p1y, by=3*(p2y-p1y)-cy, ay=1-cy-by;
+  const sx=t=>((ax*t+bx)*t+cx)*t, sy=t=>((ay*t+by)*t+cy)*t, dx=t=>(3*ax*t+2*bx)*t+cx;
+  return x=>{
+    if(x<=0) return 0; if(x>=1) return 1;
+    let t=x;
+    for(let i=0;i<8;i++){ const e=sx(t)-x, d=dx(t); if(Math.abs(e)<1e-5) break; if(Math.abs(d)<1e-6) break; t-=e/d; }
+    let lo=0, hi=1; if(Math.abs(sx(t)-x)>1e-4){ t=x; for(let i=0;i<30;i++){ const v=sx(t); if(v<x) lo=t; else hi=t; t=(lo+hi)/2; } }
+    return sy(t);
+  };
+}
+const ease = bezier(0.4, 0.0, 0.2, 1);
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const lerp=(a,b,p)=>a+(b-a)*p;
+/* progresso "morbido" tra a e b (b-a sempre >= 2 s) */
+const seg=(t,a,b)=> t<=a?0 : t>=b?1 : ease((t-a)/(b-a));
+
+function rng(seed){ return ()=>{ seed|=0; seed=seed+0x6D2B79F5|0; let t=Math.imul(seed^seed>>>15,1|seed); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; }
+
+/* =========================================================
+   PERSONAGGI (SVG modulari)
+   Origine = punto tra i piedi. Altezza bimbi ≈ 380 unità.
+   ========================================================= */
+
+/** ZAMPA – 6 anni, bambino-tigrotto (yin: calma e dettagli) */
+function drawZampa({id, x=0, y=0, s=1, pose='stand', arm=0, gaze=[0,0]}){
+  const sit = pose==='sit';
+  const legs = sit
+    ? `<ellipse cx="0" cy="-34" rx="88" ry="34" fill="${C.polvere}"/>
+       <ellipse cx="-66" cy="-16" rx="20" ry="11" fill="#8A7A6B"/><ellipse cx="66" cy="-16" rx="20" ry="11" fill="#8A7A6B"/>`
+    : `<rect x="-36" y="-126" width="30" height="118" rx="14" fill="${C.polvere}"/>
+       <rect x="6" y="-126" width="30" height="118" rx="14" fill="${C.polvere}"/>
+       <ellipse cx="-22" cy="-8" rx="24" ry="11" fill="#8A7A6B"/><ellipse cx="22" cy="-8" rx="24" ry="11" fill="#8A7A6B"/>`;
+  const finger = arm ? `<rect x="57" y="-114" width="8" height="20" rx="4" fill="${C.skin}"/>` : '';
+  const stripes = `<g stroke="${C.terracotta}" stroke-width="4.2" stroke-linecap="round" fill="none" opacity=".85">
+      <path d="M-60,-296 Q-50,-298 -43,-292"/><path d="M-62,-286 Q-51,-287 -42,-282"/><path d="M-59,-276 Q-50,-276 -44,-272"/></g>`;
+  const upper = `
+    <g transform="translate(0,${sit?95:0})">
+      <g><rect x="-74" y="-230" width="26" height="102" rx="13" fill="${C.ocra}"/><circle cx="-61" cy="-122" r="13" fill="${C.skin}"/></g>
+      <g id="${id}-arm" transform="rotate(${arm} 61 -222)"><rect x="48" y="-230" width="26" height="102" rx="13" fill="${C.ocra}"/><circle cx="61" cy="-122" r="13" fill="${C.skin}"/>${finger}</g>
+      <rect x="-56" y="-240" width="112" height="130" rx="36" fill="${C.ocra}"/>
+      <path d="M-30,-238 Q0,-222 30,-238" stroke="#C7A55E" stroke-width="4" fill="none" stroke-linecap="round"/>
+      <rect x="-12" y="-258" width="24" height="24" rx="8" fill="${C.skin}"/>
+      <circle cx="-61" cy="-302" r="12" fill="${C.skin}"/><circle cx="61" cy="-302" r="12" fill="${C.skin}"/>
+      <circle cx="0" cy="-305" r="62" fill="${C.skin}"/>
+      <path d="M-63,-312 C-67,-372 -20,-384 0,-382 C30,-384 68,-366 63,-312 C52,-340 32,-347 12,-344 C-8,-352 -40,-343 -63,-312 Z" fill="${C.hairZ}"/>
+      <ellipse cx="-38" cy="-281" rx="11" ry="6" fill="${C.blush}" opacity=".4"/><ellipse cx="38" cy="-281" rx="11" ry="6" fill="${C.blush}" opacity=".4"/>
+      ${stripes}<g transform="scale(-1,1)">${stripes}</g>
+      <g stroke="#6A4E3B" stroke-width="3.5" stroke-linecap="round" fill="none"><path d="M-32,-326 Q-22,-330 -12,-326"/><path d="M12,-326 Q22,-330 32,-326"/></g>
+      <g id="${id}-eyes" transform="translate(${gaze[0]},${gaze[1]})">
+        <ellipse cx="-22" cy="-303" rx="7" ry="8" fill="${C.eye}"/><ellipse cx="22" cy="-303" rx="7" ry="8" fill="${C.eye}"/>
+        <circle cx="-19.5" cy="-306" r="2.2" fill="${C.perla}"/><circle cx="24.5" cy="-306" r="2.2" fill="${C.perla}"/>
+      </g>
+      <g id="${id}-closed" opacity="0" stroke="${C.eye}" stroke-width="3.4" stroke-linecap="round" fill="none">
+        <path d="M-30,-304 Q-22,-297 -14,-304"/><path d="M14,-304 Q22,-297 30,-304"/></g>
+      <ellipse cx="0" cy="-288" rx="5" ry="3.5" fill="#C9967A"/>
+      <path id="${id}-mA" d="M-12,-271 Q0,-262 12,-271" stroke="${C.mouth}" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+      <path id="${id}-mB" opacity="0" d="M-16,-274 Q0,-250 16,-274 Q0,-268 -16,-274 Z" fill="#A8705E" stroke="${C.mouth}" stroke-width="2.5" stroke-linejoin="round"/>
+    </g>`;
+  return `<g id="${id}" transform="translate(${x},${y}) scale(${s})">${legs}${upper}</g>`;
+}
+
+/** LUCE – 5 anni, bambina-unicorno (yang: scintilla creativa) */
+function drawLuce({id, x=0, y=0, s=1, pose='stand', gaze=[0,0]}){
+  const sit = pose==='sit';
+  const legs = sit
+    ? `<ellipse cx="0" cy="-32" rx="84" ry="32" fill="${C.tortora}"/>
+       <ellipse cx="-62" cy="-15" rx="19" ry="10" fill="#9C8478"/><ellipse cx="62" cy="-15" rx="19" ry="10" fill="#9C8478"/>`
+    : `<rect x="-30" y="-116" width="24" height="108" rx="12" fill="${C.tortora}"/>
+       <rect x="6" y="-116" width="24" height="108" rx="12" fill="${C.tortora}"/>
+       <ellipse cx="-19" cy="-8" rx="22" ry="10" fill="#9C8478"/><ellipse cx="19" cy="-8" rx="22" ry="10" fill="#9C8478"/>`;
+  const rainbow = C.rb.slice(0,4).map((c,i)=>{ const r=12-i*2.6; return `<path d="M${-26-r},-321 A${r},${r} 0 0 1 ${-26+r},-321" stroke="${c}" stroke-width="2.6" fill="none" stroke-linecap="round"/>`; }).join('');
+  const upper = `
+    <g transform="translate(0,${sit?92:0})">
+      <path d="M-66,-300 C-80,-372 -30,-392 0,-390 C35,-392 82,-370 68,-300 C74,-270 70,-246 78,-222 C66,-212 58,-224 52,-214 C44,-226 40,-236 42,-250 L-42,-250 C-40,-236 -44,-226 -52,-214 C-58,-224 -66,-212 -78,-222 C-70,-246 -74,-270 -66,-300 Z" fill="${C.hairL}"/>
+      <g><rect x="-74" y="-226" width="24" height="98" rx="12" fill="${C.crema}" stroke="${C.cremaLine}" stroke-width="2"/><circle cx="-62" cy="-122" r="12" fill="${C.skin}"/></g>
+      <g><rect x="50" y="-226" width="24" height="98" rx="12" fill="${C.crema}" stroke="${C.cremaLine}" stroke-width="2"/><circle cx="62" cy="-122" r="12" fill="${C.skin}"/></g>
+      <path d="M-40,-240 Q-56,-240 -58,-222 L-68,-114 Q-68,-104 -58,-104 L58,-104 Q68,-104 68,-114 L58,-222 Q56,-240 40,-240 Z" fill="${C.crema}" stroke="${C.cremaLine}" stroke-width="2.4"/>
+      <rect x="-11" y="-256" width="22" height="22" rx="8" fill="${C.skin}"/>
+      <circle cx="0" cy="-303" r="60" fill="${C.skin}"/>
+      <path d="M-58,-322 C-52,-374 52,-376 58,-322 C46,-344 28,-342 18,-352 C2,-340 -16,-352 -28,-344 C-40,-350 -50,-338 -58,-322 Z" fill="${C.hairL}"/>
+      <path d="M-56,-336 Q0,-396 56,-336" stroke="#C9A3A0" stroke-width="8" fill="none" stroke-linecap="round"/>
+      <path d="M-10,-364 L0,-426 L10,-364 Z" fill="${C.perla}" stroke="${C.perlaLine}" stroke-width="2" stroke-linejoin="round"/>
+      <g stroke="${C.perlaLine}" stroke-width="1.8" fill="none" stroke-linecap="round"><path d="M-7,-378 L6,-384"/><path d="M-5,-394 L5,-399"/><path d="M-3,-409 L3,-412"/></g>
+      ${rainbow}
+      <g stroke="#7A5A48" stroke-width="3" stroke-linecap="round" fill="none"><path d="M-31,-314 Q-21,-317 -12,-314"/><path d="M12,-314 Q21,-317 31,-314"/></g>
+      <g id="${id}-eyes" transform="translate(${gaze[0]},${gaze[1]})">
+        <ellipse cx="-21" cy="-299" rx="7.5" ry="9" fill="${C.eye}"/><ellipse cx="21" cy="-299" rx="7.5" ry="9" fill="${C.eye}"/>
+        <circle cx="-18.5" cy="-302.5" r="2.5" fill="${C.perla}"/><circle cx="23.5" cy="-302.5" r="2.5" fill="${C.perla}"/>
+      </g>
+      <g id="${id}-closed" opacity="0" stroke="${C.eye}" stroke-width="3.2" stroke-linecap="round" fill="none">
+        <path d="M-29,-300 Q-21,-293 -13,-300"/><path d="M13,-300 Q21,-293 29,-300"/></g>
+      <ellipse cx="-36" cy="-280" rx="10" ry="6" fill="${C.blush}" opacity=".5"/><ellipse cx="36" cy="-280" rx="10" ry="6" fill="${C.blush}" opacity=".5"/>
+      <path d="M-3,-286 Q0,-284 3,-286" stroke="#C9967A" stroke-width="3" stroke-linecap="round" fill="none"/>
+      <path id="${id}-mA" d="M-11,-269 Q0,-260 11,-269" stroke="${C.mouth}" stroke-width="3.3" fill="none" stroke-linecap="round"/>
+      <path id="${id}-mB" opacity="0" d="M-15,-272 Q0,-249 15,-272 Q0,-266 -15,-272 Z" fill="#A8705E" stroke="${C.mouth}" stroke-width="2.5" stroke-linejoin="round"/>
+    </g>`;
+  return `<g id="${id}" transform="translate(${x},${y}) scale(${s*0.93})">${legs}${upper}</g>`;
+}
+
+/** FIGURA ADULTA ACCOGLIENTE – neutra, sempre china all'altezza dei bambini.
+    Ritorna due livelli: corpo+braccia (dietro ai bimbi) e mani (davanti, per l'abbraccio). */
+function drawAdultoAccogliente({id}){
+  const arm = (aid)=>`<g id="${aid}" transform="rotate(60)">
+      <path d="M0,0 C70,-5 150,10 160,80 C165,120 120,150 80,150" stroke="${C.tortoraCaldo}" stroke-width="40" fill="none" stroke-linecap="round"/>
+      <path d="M2,-10 C60,-12 140,0 152,60" stroke="#A89C90" stroke-width="5" fill="none" stroke-linecap="round" opacity=".6"/>
+      <circle cx="78" cy="150" r="19" fill="${C.skinAdult}"/></g>`;
+  const hand = (hid)=>`<g id="${hid}" transform="rotate(60)"><circle cx="78" cy="150" r="19" fill="${C.skinAdult}"/></g>`;
+  const back = `
+    <rect x="-74" y="-134" width="62" height="130" rx="28" fill="#7A6E64"/>
+    <rect x="12" y="-134" width="62" height="130" rx="28" fill="#7A6E64"/>
+    <path d="M-90,-118 C-100,-200 -96,-290 -62,-322 L62,-322 C96,-290 100,-200 90,-118 C60,-98 -60,-98 -90,-118 Z" fill="${C.tortoraCaldo}"/>
+    <g stroke="#8E8275" stroke-width="4" stroke-linecap="round"><path d="M-70,-122 L-70,-108"/><path d="M-40,-116 L-40,-102"/><path d="M-10,-114 L-10,-100"/><path d="M20,-114 L20,-100"/><path d="M50,-116 L50,-102"/></g>
+    <rect x="-14" y="-348" width="28" height="30" rx="10" fill="${C.skinAdult}"/>
+    <ellipse cx="0" cy="-322" rx="38" ry="13" fill="#93877A"/>
+    <circle cx="-57" cy="-385" r="11" fill="${C.skinAdult}"/><circle cx="57" cy="-385" r="11" fill="${C.skinAdult}"/>
+    <circle cx="0" cy="-388" r="58" fill="${C.skinAdult}"/>
+    <circle cx="0" cy="-462" r="25" fill="${C.hairA}"/>
+    <path d="M-59,-392 C-63,-452 -20,-460 0,-459 C22,-460 63,-452 59,-392 C50,-420 24,-430 0,-428 C-24,-430 -50,-420 -59,-392 Z" fill="${C.hairA}"/>
+    <g stroke="#5A4A3E" stroke-width="3.4" stroke-linecap="round" fill="none">
+      <path d="M-30,-386 Q-21,-394 -12,-386"/><path d="M12,-386 Q21,-394 30,-386"/>
+      <path d="M-31,-404 Q-21,-408 -11,-405" stroke-width="2.8" opacity=".8"/><path d="M11,-405 Q21,-408 31,-404" stroke-width="2.8" opacity=".8"/>
+    </g>
+    <ellipse cx="-34" cy="-366" rx="10" ry="6" fill="${C.blush}" opacity=".35"/><ellipse cx="34" cy="-366" rx="10" ry="6" fill="${C.blush}" opacity=".35"/>
+    <path d="M-3,-372 Q0,-369 3,-372" stroke="#B98F72" stroke-width="3" stroke-linecap="round" fill="none"/>
+    <path d="M-14,-354 Q0,-344 14,-354" stroke="${C.mouth}" stroke-width="3.4" stroke-linecap="round" fill="none"/>`;
+  const arms = `<g transform="translate(70,-305)">${arm(id+'-armR')}</g>
+                <g transform="translate(-70,-305) scale(-1,1)">${arm(id+'-armL')}</g>`;
+  const hands = `<g transform="translate(70,-305)">${hand(id+'-handR')}</g>
+                <g transform="translate(-70,-305) scale(-1,1)">${hand(id+'-handL')}</g>`;
+  /* braccia dietro ai bimbi (li avvolgono), mani davanti (li tengono) */
+  return { back: back + arms, front: hands };
+}
+
+/* =========================================================
+   AMBIENTI STATICI
+   ========================================================= */
+function room({floorY=600, rug=null}={}){
+  return `<rect x="0" y="0" width="1600" height="900" fill="${C.wall}"/>
+    <rect x="0" y="${floorY}" width="1600" height="${900-floorY}" fill="${C.floor}"/>
+    <rect x="0" y="${floorY-12}" width="1600" height="14" fill="${C.base}"/>
+    ${rug?`<ellipse cx="${rug[0]}" cy="${rug[1]}" rx="${rug[2]}" ry="${rug[3]}" fill="${C.rug}"/>
+           <ellipse cx="${rug[0]}" cy="${rug[1]}" rx="${rug[2]-22}" ry="${rug[3]-14}" fill="none" stroke="${C.rugEdge}" stroke-width="4" stroke-dasharray="2 14" stroke-linecap="round"/>`:''}`;
+}
+function rainStreaks(x0,y0,w,h,n,seed){
+  const r=rng(seed); let s='';
+  for(let i=0;i<n;i++){
+    const x=x0+r()*w, y=y0+r()*h, l=16+r()*22;
+    s+=`<path d="M${x.toFixed(1)},${y.toFixed(1)} l-4,${l.toFixed(1)}" stroke="${C.rain}" stroke-width="2.6" stroke-linecap="round" opacity="${(.45+r()*.35).toFixed(2)}"/>`;
+  }
+  return s;
+}
+function windowPane({x,y,w,h,id,seed=3,mull=true}){
+  return `<clipPath id="${id}"><rect x="${x+22}" y="${y+22}" width="${w-44}" height="${h-44}" rx="12"/></clipPath>
+    <rect x="${x}" y="${y}" width="${w}" height="${h}" rx="22" fill="${C.frame}"/>
+    <rect x="${x+22}" y="${y+22}" width="${w-44}" height="${h-44}" rx="12" fill="url(#glassFog)"/>
+    <g clip-path="url(#${id})">${rainStreaks(x+22,y+22,w-44,h-44,Math.round(w*h/9000),seed)}</g>
+    ${mull?`<rect x="${x+w/2-6}" y="${y+22}" width="12" height="${h-44}" fill="${C.frame}"/>
+            <rect x="${x+22}" y="${y+h/2-6}" width="${w-44}" height="12" fill="${C.frame}"/>`:''}
+    <rect x="${x-20}" y="${y+h-6}" width="${w+40}" height="22" rx="10" fill="${C.sill}"/>`;
+}
+function plant(x,y){
+  return `<g transform="translate(${x},${y})">
+    <ellipse cx="-14" cy="-58" rx="13" ry="30" fill="${C.sage}" transform="rotate(-24 -14 -58)"/>
+    <ellipse cx="14" cy="-60" rx="13" ry="30" fill="${C.sageDark}" transform="rotate(22 14 -60)"/>
+    <ellipse cx="0" cy="-70" rx="12" ry="32" fill="${C.sage}"/>
+    <path d="M-26,-34 L26,-34 L20,0 L-20,0 Z" fill="${C.box}"/></g>`;
+}
+function tentPieces(){ /* centrati in (0,0) = base della tenda */
+  return {
+    box:`<rect x="-82" y="-112" width="164" height="112" rx="8" fill="${C.box}" stroke="${C.boxLine}" stroke-width="3"/>
+         <path d="M-82,-80 L82,-80" stroke="${C.boxLine}" stroke-width="3" opacity=".6"/>`,
+    tent:`<path d="M0,-250 L-210,0 L210,0 Z" fill="${C.sage}" stroke="${C.sageDark}" stroke-width="4" stroke-linejoin="round"/>
+          <path d="M0,-250 L-90,0 M0,-250 L90,0" stroke="${C.sageDark}" stroke-width="3" opacity=".45"/>
+          <path d="M0,-150 L-74,0 L74,0 Z" fill="${C.amber}" opacity=".6"/>`,
+    cushion:`<ellipse cx="0" cy="-16" rx="66" ry="24" fill="${C.cushion}" stroke="${C.cushionLine}" stroke-width="3"/>
+             <path d="M-40,-18 Q0,-8 40,-18" stroke="${C.cushionLine}" stroke-width="2.5" fill="none" opacity=".7"/>`,
+    cloth:`<rect x="-100" y="-18" width="200" height="34" rx="14" fill="${C.sage}" stroke="${C.sageDark}" stroke-width="3"/>
+           <path d="M-70,-1 L70,-1" stroke="${C.sageDark}" stroke-width="2.5" opacity=".5" stroke-dasharray="8 10"/>`
+  };
+}
+function paper(x,y,r,w=120,h=86){ return `<rect x="${x-w/2}" y="${y-h/2}" width="${w}" height="${h}" rx="6" fill="${C.paper}" stroke="${C.paperLine}" stroke-width="2.5" transform="rotate(${r} ${x} ${y})"/>`; }
+function blob(x,y,rx,ry,c,o=.55){ return `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="${c}" opacity="${o}"/>`; }
+function crayon(x,y,r,c){ return `<g transform="rotate(${r} ${x} ${y})"><rect x="${x-26}" y="${y-6}" width="52" height="12" rx="6" fill="${c}"/><path d="M${x+26},${y-5} L${x+36},${y} L${x+26},${y+5} Z" fill="${c}"/></g>`; }
+
+/* =========================================================
+   COSTRUZIONE SCENE
+   ========================================================= */
+const P = tentPieces();
+const adult = drawAdultoAccogliente({id:'ad'});
+
+const sceneMarkup = [
+/* ---- Scena 1: Respirare davanti alla finestra ---- */
+`<g class="scene" id="s1">
+  ${room({floorY:600, rug:[800,800,580,80]})}
+  <path d="M410,40 Q440,300 400,560 L450,560 Q470,300 452,40 Z" fill="${C.sage}" opacity=".45"/>
+  <path d="M1190,40 Q1160,300 1200,560 L1150,560 Q1130,300 1148,40 Z" fill="${C.sage}" opacity=".45"/>
+  ${windowPane({x:460,y:60,w:680,h:472,id:'clip1',seed:7})}
+  ${plant(1080,532)}
+  <circle id="breathGlow" cx="800" cy="296" r="90" fill="url(#breathGlow)"/>
+  <circle id="breath" cx="800" cy="296" r="70" fill="${C.amber}" fill-opacity=".26" stroke="${C.amber}" stroke-width="4" stroke-opacity=".7"/>
+  <text id="bIn"  x="800" y="306" text-anchor="middle" font-family="Nunito, Verdana, sans-serif" font-size="30" font-weight="700" fill="#6B5B4B">inspira</text>
+  <text id="bOut" x="800" y="306" text-anchor="middle" font-family="Nunito, Verdana, sans-serif" font-size="30" font-weight="700" fill="#6B5B4B" opacity="0">espira</text>
+  ${drawZampa({id:'z1', x:545, y:772})}
+  ${drawLuce({id:'l1', x:1055, y:772})}
+</g>`,
+
+/* ---- Scena 2: Primo piano sul vetro, la goccia ---- */
+`<g class="scene" id="s2">
+  <rect x="0" y="0" width="1600" height="900" fill="${C.frame}"/>
+  <clipPath id="clip2"><rect x="60" y="44" width="1480" height="812" rx="26"/></clipPath>
+  <rect x="60" y="44" width="1480" height="812" rx="26" fill="url(#glassFog)"/>
+  <g clip-path="url(#clip2)">
+    ${rainStreaks(60,44,1480,812,60,11)}
+    <path id="dropPath" d="M250,170 C430,90 520,360 760,300 S1080,200 1240,330 S1400,480 1430,430" fill="none" stroke="none"/>
+    <path id="dropTrail" d="M250,170 C430,90 520,360 760,300 S1080,200 1240,330 S1400,480 1430,430" fill="none" stroke="#D3DEE4" stroke-width="7" stroke-linecap="round" opacity=".75"/>
+    <g id="drop" transform="translate(250,170)">
+      <path d="M0,-26 C10,-10 18,2 18,12 C18,24 9,30 0,30 C-9,30 -18,24 -18,12 C-18,2 -10,-10 0,-26 Z" fill="#DCE5EA" stroke="#C3D1D9" stroke-width="2.5"/>
+      <ellipse cx="-6" cy="10" rx="4" ry="7" fill="${C.perla}" opacity=".8"/>
+    </g>
+  </g>
+  ${drawZampa({id:'z2', x:270, y:1060, s:1.5, arm:-150, gaze:[3,-4]})}
+  ${drawLuce({id:'l2', x:1330, y:1060, s:1.5, gaze:[-4,-4]})}
+</g>`,
+
+/* ---- Scena 3: Tre oggetti fermi → la tenda ---- */
+`<g class="scene" id="s3">
+  ${room({floorY:560, rug:[800,668,580,108]})}
+  <rect x="1240" y="140" width="190" height="140" rx="12" fill="${C.sageLight}" stroke="${C.sage}" stroke-width="8"/>
+  ${C.rb.slice(0,5).map((c,i)=>`<path d="M${1285+i*8},250 A${50-i*8},${50-i*8} 0 0 1 ${1385-i*8},250" stroke="${c}" stroke-width="7" fill="none"/>`).join('')}
+  ${windowPane({x:150,y:110,w:300,h:250,id:'clip3',seed:5})}
+  <g id="dots3" opacity="1">
+    <text id="cap3" x="800" y="148" text-anchor="middle" font-family="Nunito, Verdana, sans-serif" font-size="28" fill="${'#8C8172'}" opacity="0">osserva in silenzio</text>
+    ${[0,1,2].map(i=>`<circle cx="${750+i*50}" cy="196" r="14" fill="#DCD5C9"/><circle id="dot${i}" cx="${750+i*50}" cy="196" r="14" fill="${C.amber}" opacity="0"/>`).join('')}
+  </g>
+  <g transform="translate(800,662)">${P.box}</g>
+  <g id="tent3" transform="translate(800,662)" opacity="0">${P.tent}</g>
+  <g id="cush3" transform="translate(1135,672)">${P.cushion}</g>
+  <g id="cloth3" transform="translate(470,676)">${P.cloth}</g>
+  <g id="bubble3" opacity="0">
+    <circle cx="1310" cy="360" r="10" fill="#F4F0E8" stroke="#DDD4C6" stroke-width="2.5"/>
+    <circle cx="1280" cy="320" r="15" fill="#F4F0E8" stroke="#DDD4C6" stroke-width="2.5"/>
+    <path d="M1100,290 C1060,290 1050,240 1090,228 C1090,190 1140,180 1160,200 C1180,170 1240,176 1246,210 C1286,210 1292,262 1256,272 C1260,300 1210,312 1190,294 C1170,316 1116,312 1100,290 Z" fill="#F4F0E8" stroke="#DDD4C6" stroke-width="3"/>
+    <path d="M1172,206 L1126,272 L1218,272 Z" fill="${C.sage}"/><path d="M1172,236 L1156,272 L1188,272 Z" fill="${C.amber}" opacity=".7"/>
+  </g>
+  ${drawZampa({id:'z3', x:230, y:772, arm:-115, gaze:[5,2]})}
+  ${drawLuce({id:'l3', x:1385, y:772, gaze:[-3,-3]})}
+</g>`,
+
+/* ---- Scena 4: Dentro la tenda – il pasticcio creativo ---- */
+`<g class="scene" id="s4">
+  <rect x="0" y="0" width="1600" height="900" fill="${C.sageLight}"/>
+  <rect x="0" y="520" width="1600" height="380" fill="#DCCDB2"/>
+  <polygon points="0,0 720,0 210,900 0,900" fill="${C.sage}"/>
+  <polygon points="1600,0 880,0 1390,900 1600,900" fill="${C.sage}"/>
+  <path d="M720,0 L210,900 M880,0 L1390,900" stroke="${C.sageDark}" stroke-width="5" opacity=".5"/>
+  <circle cx="800" cy="360" r="820" fill="url(#amberGlow)"/>
+  <path d="M800,0 L800,96" stroke="#A89C90" stroke-width="3"/>
+  <ellipse cx="800" cy="140" rx="52" ry="46" fill="${C.amber}" opacity=".9"/>
+  <path d="M760,124 Q800,112 840,124 M756,150 Q800,162 844,150" stroke="#D2A86E" stroke-width="3" fill="none"/>
+  <g transform="translate(0,-92)">
+  ${blob(470,790,70,22,'#C99A80')}${blob(1130,780,60,20,'#9FB3C4')}${blob(940,805,48,16,C.sage)}${blob(660,810,42,14,C.amber,.7)}
+  <g transform="rotate(-18 300 690)"><ellipse cx="300" cy="690" rx="96" ry="40" fill="${C.cushion}" stroke="${C.cushionLine}" stroke-width="3"/></g>
+  <g transform="rotate(24 1310 690)"><ellipse cx="1310" cy="690" rx="90" ry="38" fill="#D9C29A" stroke="#C7AE84" stroke-width="3"/></g>
+  ${paper(395,770,-22)}${paper(1215,760,16)}${paper(1060,830,-8,100,70)}${paper(560,830,12,100,70)}
+  ${crayon(700,770,-30,C.terracotta)}${crayon(905,775,20,'#9FB3C4')}${crayon(1180,820,-12,C.sage)}${crayon(330,820,8,C.amber)}
+  ${drawZampa({id:'z4', x:580, y:790, pose:'sit', gaze:[3,4]})}
+  ${drawLuce({id:'l4', x:1020, y:790, pose:'sit', gaze:[-3,4]})}
+  <g transform="rotate(-4 800 748)">
+    <rect x="712" y="690" width="176" height="118" rx="8" fill="${C.paper}" stroke="${C.paperLine}" stroke-width="3"/>
+    <path id="draw4" d="M738,780 C760,720 820,712 840,748 C852,770 870,760 864,736" fill="none" stroke="${C.terracotta}" stroke-width="6" stroke-linecap="round"/>
+  </g>
+  </g>
+</g>`,
+
+/* ---- Scena 5: L'abbraccio sicuro ---- */
+`<g class="scene" id="s5">
+  ${room({floorY:590, rug:[760,742,640,100]})}
+  ${windowPane({x:1180,y:80,w:320,h:290,id:'clip5',seed:9})}
+  <g transform="translate(300,712) scale(.82)">${P.box}${P.tent}${P.cushion}</g>
+  ${blob(520,760,46,14,'#C99A80')}${blob(610,800,40,13,'#9FB3C4')}${blob(1040,790,44,14,C.sage)}
+  ${paper(500,792,-16,96,66)}${paper(1010,756,12,96,66)}${paper(600,742,8,80,56)}
+  ${crayon(1110,800,-24,C.terracotta)}${crayon(450,740,18,C.amber)}
+  <g transform="rotate(-14 1180 760)"><ellipse cx="1180" cy="760" rx="74" ry="30" fill="#D9C29A" stroke="#C7AE84" stroke-width="3"/></g>
+  <g id="adBack" transform="translate(1270,770) scale(1.06)" opacity="0">${adult.back}</g>
+  ${drawZampa({id:'z5', x:715, y:772, gaze:[0,1]})}
+  ${drawLuce({id:'l5', x:885, y:772, gaze:[0,1]})}
+  <g id="adArms" transform="translate(1270,770) scale(1.06)" opacity="0">${adult.front}</g>
+</g>`
+];
+
+document.getElementById('scenes').innerHTML = sceneMarkup.join('');
+const $ = id => document.getElementById(id);
+
+/* ---- simbolo Yin-Yang: coda di tigre ocra + arcobaleno pastello ---- */
+$('yinyang').innerHTML = `
+  <defs>
+    <linearGradient id="rbGrad" x1="1" y1="0" x2="0.2" y2="1">
+      ${C.rb.map((c,i)=>`<stop offset="${(i/(C.rb.length-1)).toFixed(2)}" stop-color="${c}"/>`).join('')}
+    </linearGradient>
+    <clipPath id="yinA"><path d="M120,20 A100,100 0 0,0 120,220 A50,50 0 0,0 120,120 A50,50 0 0,1 120,20 Z"/></clipPath>
+  </defs>
+  <circle cx="120" cy="120" r="104" fill="#F4F0E8" stroke="${C.frame}" stroke-width="3"/>
+  <path d="M120,20 A100,100 0 0,1 120,220 A50,50 0 0,0 120,120 A50,50 0 0,1 120,20 Z" fill="url(#rbGrad)"/>
+  <path d="M120,20 A100,100 0 0,0 120,220 A50,50 0 0,0 120,120 A50,50 0 0,1 120,20 Z" fill="${C.ocra}"/>
+  <g clip-path="url(#yinA)" stroke="${C.terracotta}" stroke-width="9" stroke-linecap="round" fill="none" opacity=".8">
+    <path d="M30,92 Q52,98 62,118"/><path d="M28,140 Q52,138 66,156"/><path d="M48,188 Q72,180 88,196"/>
+    <path d="M96,206 Q118,196 136,206"/><path d="M60,52 Q78,64 80,84"/>
+    <path d="M100,24 Q118,28 128,40" stroke-width="16"/>
+  </g>
+  <circle cx="120" cy="170" r="14" fill="${C.rb[4]}"/>
+  <circle cx="120" cy="70" r="14" fill="${C.ocra}"/>`;
+
+/* riferimenti elementi animati */
+const el = {
+  breath:$('breath'), breathGlow:$('breathGlow'), bIn:$('bIn'), bOut:$('bOut'),
+  drop:$('drop'), dropPath:$('dropPath'), dropTrail:$('dropTrail'), l2eyes:$('l2-eyes'),
+  cap3:$('cap3'), dots:[0,1,2].map(i=>$('dot'+i)), dots3:$('dots3'), bubble3:$('bubble3'),
+  cush3:$('cush3'), cloth3:$('cloth3'), tent3:$('tent3'),
+  draw4:$('draw4'), z4eyes:$('z4-eyes'), l4eyes:$('l4-eyes'), z4mA:$('z4-mA'), z4mB:$('z4-mB'), l4mA:$('l4-mA'), l4mB:$('l4-mB'),
+  adBack:$('adBack'), adArms:$('adArms'), arms:['ad-armR','ad-armL','ad-handR','ad-handL'].map($),
+  z5e:$('z5-eyes'), z5c:$('z5-closed'), l5e:$('l5-eyes'), l5c:$('l5-closed')
+};
+const dropLen = el.dropPath.getTotalLength();
+el.dropTrail.style.strokeDasharray = dropLen;
+const drawLen = el.draw4.getTotalLength();
+el.draw4.style.strokeDasharray = drawLen;
+
+/* =========================================================
+   SCENE: durata (s), sottotitoli, funzione di aggiornamento.
+   Regola: un solo elemento in movimento alla volta.
+   ========================================================= */
+const scenes = [
+ { id:'s1', dur:15,
+   subs:[[0,'Fuori <b>piove</b>. Non si può uscire. Zampa e Luce <b>respirano piano</b>.']],
+   update(t){
+     // respiro guidato: 4 s inspiro, 4 s espiro
+     const c = t % 8, inh = c < 4;
+     const p = inh ? ease(c/4) : 1 - ease((c-4)/4);
+     const r = 70 + 82*p;
+     el.breath.setAttribute('r', r.toFixed(2));
+     el.breathGlow.setAttribute('r', (r*1.35).toFixed(2));
+     const w = 0.5 + 0.5*Math.cos(Math.PI*(c-2)/4);           // 1 a metà inspiro, 0 a metà espiro
+     const wIn = clamp((w-0.15)/0.7, 0, 1);
+     el.bIn.setAttribute('opacity', wIn.toFixed(3));
+     el.bOut.setAttribute('opacity', (1-wIn).toFixed(3));
+   }},
+ { id:'s2', dur:16,
+   subs:[[0,'Zampa nota una <b>goccia</b>. Luce la segue con gli <b>occhi</b>, senza fretta.']],
+   update(t){
+     const p = seg(t, 2.5, 14.5);
+     const pt = el.dropPath.getPointAtLength(p*dropLen);
+     el.drop.setAttribute('transform', `translate(${pt.x.toFixed(1)},${pt.y.toFixed(1)})`);
+     el.dropTrail.style.strokeDashoffset = (dropLen*(1-p)).toFixed(1);
+     // lo sguardo di Luce accompagna la goccia
+     const ex=1330, ey=1060-303*0.93*1.5, dx=pt.x-ex, dy=pt.y-ey, d=Math.hypot(dx,dy)||1;
+     el.l2eyes.setAttribute('transform', `translate(${(dx/d*5.5).toFixed(2)},${(dy/d*5).toFixed(2)})`);
+   }},
+ { id:'s3', dur:18,
+   subs:[[0,'Tre oggetti <b>fermi</b>. Luce <b>immagina</b>, Zampa <b>ordina</b>: nasce una <b>tenda</b>.']],
+   update(t){
+     // pausa silenziosa di 4 s: tre puntini si accendono piano
+     el.cap3.setAttribute('opacity', seg(t,1.6,3.6).toFixed(3));
+     el.dots.forEach((d,i)=> d.setAttribute('opacity', seg(t, 2+i, 4+i).toFixed(3)));
+     el.dots3.setAttribute('opacity', (1-seg(t,6,8)).toFixed(3));
+     // Luce immagina
+     el.bubble3.setAttribute('opacity', seg(t,6,8).toFixed(3));
+     // Zampa sistema, un oggetto alla volta
+     const a = seg(t, 8.4, 11);
+     el.cush3.setAttribute('transform', `translate(${lerp(1135,800,a).toFixed(1)},${lerp(672,668,a).toFixed(1)})`);
+     const b = seg(t, 11, 13.6);
+     el.cloth3.setAttribute('transform', `translate(${lerp(470,800,b).toFixed(1)},${(lerp(676,520,b) - Math.sin(Math.PI*b)*40).toFixed(1)})`);
+     const c = seg(t, 13.6, 16);
+     el.cloth3.setAttribute('opacity', (1-c).toFixed(3));
+     el.tent3.setAttribute('opacity', c.toFixed(3));
+   }},
+ { id:'s4', dur:14,
+   subs:[[0,'Quanti <b>colori</b>, cuscini e fogli sparsi! Che bel <b>pasticcio creativo</b>.']],
+   update(t){
+     el.draw4.style.strokeDashoffset = (drawLen*(1-seg(t,2,6))).toFixed(1);
+     const a = seg(t,6.4,8.6), b = seg(t,8.6,10.8), c = seg(t,10.8,13);
+     el.z4eyes.setAttribute('transform', `translate(${lerp(3,6,a).toFixed(2)},${lerp(4,-1,a).toFixed(2)})`);
+     el.l4eyes.setAttribute('transform', `translate(${lerp(-3,-6,b).toFixed(2)},${lerp(4,-1,b).toFixed(2)})`);
+     el.z4mA.setAttribute('opacity', (1-c).toFixed(3)); el.z4mB.setAttribute('opacity', c.toFixed(3));
+     el.l4mA.setAttribute('opacity', (1-c).toFixed(3)); el.l4mB.setAttribute('opacity', c.toFixed(3));
+   }},
+ { id:'s5', dur:16,
+   subs:[[0,'Anche dopo una <b>marachella</b>…'],[10.8,'c’è sempre un <b>posto sicuro</b> per i <b>monelli belli</b>.']],
+   update(t){
+     const fade = seg(t,2,4.6);
+     const open = seg(t,4.8,7.4), move = seg(t,7.4,10.8), hug = seg(t,10.8,13.6), rest = seg(t,13.8,16);
+     const x = lerp(1270, 800, move);
+     const ang = 60 - 110*open + 64*hug;
+     [el.adBack, el.adArms].forEach(g=>g.setAttribute('transform', `translate(${x.toFixed(1)},770) scale(1.06)`));
+     el.adBack.setAttribute('opacity', fade.toFixed(3));
+     el.adArms.setAttribute('opacity', hug.toFixed(3));   // le mani passano davanti solo nell'abbraccio
+     el.arms.forEach(a=>a.setAttribute('transform', `rotate(${ang.toFixed(2)})`));
+     // al sicuro: gli occhi si chiudono sereni
+     el.z5e.setAttribute('opacity', (1-rest).toFixed(3)); el.z5c.setAttribute('opacity', rest.toFixed(3));
+     el.l5e.setAttribute('opacity', (1-rest).toFixed(3)); el.l5c.setAttribute('opacity', rest.toFixed(3));
+   }}
+];
+const sceneEls = scenes.map(s=>$(s.id));
+const TOTAL = scenes.reduce((a,s)=>a+s.dur,0);
+const OFFS = scenes.map((s,i)=>scenes.slice(0,i).reduce((a,x)=>a+x.dur,0));
+
+/* =========================================================
+   SOTTOTITOLI (dissolvenza incrociata tra due livelli)
+   ========================================================= */
+const subBox = $('sub'), subSpans = [...subBox.querySelectorAll('span')];
+let subLayer = 0, subHtml = '';
+function setSub(html){
+  if(html === subHtml) return;
+  subHtml = html;
+  subSpans[subLayer].classList.remove('on');
+  subLayer ^= 1;
+  subSpans[subLayer].innerHTML = html;
+  subSpans[subLayer].classList.add('on');
+}
+
+/* =========================================================
+   STATO E CICLO PRINCIPALE
+   ========================================================= */
+const S = { mode:'title', idx:-1, t:0, auto:false, speed:1, prev:null, last:performance.now() };
+const progressFill = $('progress').firstElementChild;
+
+function applySpeed(v){
+  S.speed = v;
+  document.documentElement.style.setProperty('--dur', (2/v).toFixed(3)+'s');
+  document.querySelectorAll('[data-speed]').forEach(b=>b.setAttribute('aria-pressed', String(+b.dataset.speed===v)));
+}
+function setAuto(on){ S.auto = on; $('autoSw').setAttribute('aria-checked', String(on)); }
+
+function goTo(i){
+  if(S.idx >= 0){ S.prev = { idx:S.idx, t:S.t, left:2.3 }; sceneEls[S.idx].classList.remove('on'); }
+  S.idx = i; S.t = 0;
+  scenes[i].update(0);
+  sceneEls[i].classList.add('on');
+  setSub(scenes[i].subs[0][1]);
+}
+function next(){
+  if(S.mode !== 'play') return;
+  if(S.idx < scenes.length-1) goTo(S.idx+1); else showEnd();
+}
+function start(auto){
+  setAuto(auto);
+  S.mode = 'play'; S.idx = -1; S.prev = null; subHtml = '';
+  $('title').classList.add('hidden'); $('end').classList.add('hidden');
+  subBox.classList.add('on'); $('progress').classList.add('on'); $('next').classList.add('on');
+  goTo(0);
+}
+function showEnd(){
+  S.mode = 'end';
+  progressFill.style.width = '100%';
+  subBox.classList.remove('on'); $('next').classList.remove('on');
+  $('end').classList.remove('hidden');
+}
+function showTitle(){
+  S.mode = 'title';
+  sceneEls.forEach(e=>e.classList.remove('on'));
+  S.idx = -1; S.prev = null;
+  subBox.classList.remove('on'); $('progress').classList.remove('on'); $('next').classList.remove('on');
+  progressFill.style.width = '0%';
+  $('end').classList.add('hidden'); $('title').classList.remove('hidden');
+}
+
+function tick(now){
+  const dt = Math.min(0.1, (now - S.last)/1000) * S.speed;
+  S.last = now;
+  if(S.mode === 'play' || S.mode === 'end'){
+    const sc = scenes[S.idx];
+    if(sc){
+      S.t = Math.min(S.t + dt, sc.dur + 60);
+      sc.update(S.t);
+      if(S.mode === 'play'){
+        let h = sc.subs[0][1]; for(const [at,html] of sc.subs) if(S.t >= at) h = html;
+        setSub(h);
+        progressFill.style.width = (100*(OFFS[S.idx] + Math.min(S.t, sc.dur))/TOTAL).toFixed(2)+'%';
+        if(S.auto && S.t >= sc.dur + 1) next();
+      }
+    }
+    if(S.prev){ S.prev.t += dt; S.prev.left -= dt; scenes[S.prev.idx].update(S.prev.t); if(S.prev.left <= 0) S.prev = null; }
+  }
+  requestAnimationFrame(tick);
+}
+
+/* =========================================================
+   SUONO PIOGGIA – rumore rosa filtrato passa-basso (Web Audio)
+   ========================================================= */
+const audio = { ctx:null, src:null, gain:null, on:false };
+function pinkBuffer(ctx, secs){
+  const sr = ctx.sampleRate, fade = Math.floor(sr*0.6), len = Math.floor(sr*secs) + fade;
+  const raw = new Float32Array(len);
+  let b0=0,b1=0,b2=0,b3=0,b4=0,b5=0,b6=0;
+  for(let i=0;i<len;i++){            // algoritmo di Paul Kellet
+    const w = Math.random()*2-1;
+    b0=0.99886*b0+w*0.0555179; b1=0.99332*b1+w*0.0750759; b2=0.96900*b2+w*0.1538520;
+    b3=0.86650*b3+w*0.3104856; b4=0.55000*b4+w*0.5329522; b5=-0.7616*b5-w*0.0168980;
+    raw[i]=(b0+b1+b2+b3+b4+b5+b6+w*0.5362)*0.11; b6=w*0.115926;
+  }
+  const outLen = len - fade, buf = ctx.createBuffer(1, outLen, sr), d = buf.getChannelData(0);
+  for(let i=0;i<outLen;i++) d[i] = raw[i];
+  for(let i=0;i<fade;i++){ const k=i/fade; d[i] = raw[i]*k + raw[outLen+i]*(1-k); }   // loop senza scatti
+  return buf;
+}
+function rainOn(){
+  const AC = window.AudioContext || window.webkitAudioContext; if(!AC) return;
+  if(!audio.ctx) audio.ctx = new AC();
+  const ctx = audio.ctx; ctx.resume();
+  const src = ctx.createBufferSource(); src.buffer = pinkBuffer(ctx, 9); src.loop = true;
+  const lp1 = ctx.createBiquadFilter(); lp1.type='lowpass'; lp1.frequency.value=900; lp1.Q.value=0.4;
+  const lp2 = ctx.createBiquadFilter(); lp2.type='lowpass'; lp2.frequency.value=1400; lp2.Q.value=0.3;
+  const hp  = ctx.createBiquadFilter(); hp.type='highpass'; hp.frequency.value=60;
+  const g = ctx.createGain(); g.gain.value = 0;
+  src.connect(hp).connect(lp1).connect(lp2).connect(g).connect(ctx.destination);
+  const now = ctx.currentTime;
+  g.gain.setValueAtTime(0, now); g.gain.linearRampToValueAtTime(0.32, now + 4);   // entra molto piano
+  src.start();
+  audio.src = src; audio.gain = g; audio.on = true;
+}
+function rainOff(){
+  if(!audio.on) return;
+  const ctx = audio.ctx, g = audio.gain, src = audio.src, now = ctx.currentTime;
+  g.gain.cancelScheduledValues(now); g.gain.setValueAtTime(g.gain.value, now); g.gain.linearRampToValueAtTime(0, now + 2.5);
+  src.stop(now + 2.6);
+  audio.on = false;
+}
+
+/* =========================================================
+   INTERAZIONI
+   ========================================================= */
+document.querySelectorAll('[data-start]').forEach(b=>b.addEventListener('click', ()=>start(b.dataset.start==='auto')));
+document.querySelectorAll('[data-restart]').forEach(b=>b.addEventListener('click', ()=>{ closePanel(); showTitle(); }));
+$('next').addEventListener('click', next);
+document.addEventListener('keydown', e=>{
+  if(S.mode==='play' && (e.key==='ArrowRight' || e.key==='PageDown')){ e.preventDefault(); next(); }
+  if(e.key==='Escape') closePanel();
+});
+const panel = $('panel'), menuBtn = $('menuBtn');
+function closePanel(){ panel.classList.remove('open'); menuBtn.setAttribute('aria-expanded','false'); }
+menuBtn.addEventListener('click', ()=>{ const o = !panel.classList.contains('open'); panel.classList.toggle('open', o); menuBtn.setAttribute('aria-expanded', String(o)); });
+$('rainSw').addEventListener('click', e=>{ const on = e.currentTarget.getAttribute('aria-checked')!=='true'; e.currentTarget.setAttribute('aria-checked', String(on)); on ? rainOn() : rainOff(); });
+$('autoSw').addEventListener('click', ()=>setAuto(!S.auto));
+document.querySelectorAll('[data-speed]').forEach(b=>b.addEventListener('click', ()=>applySpeed(+b.dataset.speed)));
+
+applySpeed(1);
+scenes.forEach(s=>s.update(0));
+
+/* anteprima diretta: #scena=3&t=10 */
+const m = location.hash.match(/scena=(\d)(?:&t=([\d.]+))?/);
+if(m){ start(false); const i = clamp(+m[1]-1,0,4); if(i>0) goTo(i); S.prev=null; sceneEls.forEach((e,k)=>e.classList.toggle('on',k===i)); S.t = +(m[2]||0); }
+
+requestAnimationFrame(t=>{ S.last=t; requestAnimationFrame(tick); });
+})();
+</script>
+</body>
+</html>
