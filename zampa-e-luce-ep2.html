@@ -938,9 +938,9 @@ const scenes = [
      el.breath.setAttribute('r', r.toFixed(2));
      el.breathGlow.setAttribute('r', (r*1.35).toFixed(2));
      const w = 0.5 + 0.5*Math.cos(Math.PI*(c-2)/4);
-     const wIn = clamp((w-0.15)/0.7, 0, 1);
-     el.bIn.setAttribute('opacity', wIn.toFixed(3));
-     el.bOut.setAttribute('opacity', (1-wIn).toFixed(3));
+     // una parola alla volta: prima svanisce, poi compare l'altra (mai sovrapposte)
+     el.bIn.setAttribute('opacity', ease(clamp((w-0.55)/0.35, 0, 1)).toFixed(3));
+     el.bOut.setAttribute('opacity', ease(clamp((0.45-w)/0.35, 0, 1)).toFixed(3));
    }},
  { id:'sN', dur:16,
    subs:[[0,'Un <b>fiocco di neve</b> scende lento. Luce lo segue con gli <b>occhi</b>.']],
