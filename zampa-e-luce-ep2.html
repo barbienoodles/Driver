@@ -191,7 +191,7 @@
   <button id="menuBtn" class="soft-btn" type="button" aria-expanded="false" aria-controls="panel">Opzioni</button>
   <div id="panel" role="dialog" aria-label="Opzioni">
     <h2>Opzioni</h2>
-    <div class="row"><span id="lblRain">Suono Pioggia</span><button class="switch" id="rainSw" role="switch" aria-checked="false" aria-labelledby="lblRain"></button></div>
+    <div class="row"><span id="lblRain">Suono Neve</span><button class="switch" id="rainSw" role="switch" aria-checked="false" aria-labelledby="lblRain"></button></div>
     <div class="row"><span id="lblAuto">Auto-Play Calmo</span><button class="switch" id="autoSw" role="switch" aria-checked="false" aria-labelledby="lblAuto"></button></div>
     <div class="row"><span>Velocità</span>
       <div class="chips">
@@ -495,7 +495,7 @@ function rug(cx,cy,rx,ry){
     <ellipse cx="${cx}" cy="${cy}" rx="${rx*0.56}" ry="${ry*0.5}" fill="#CED5C6" stroke="#BCC6B4" stroke-width="3"/>
     <ellipse cx="${cx}" cy="${cy}" rx="${rx*0.4}" ry="${ry*0.33}" fill="none" stroke="#DCD3C2" stroke-width="4" stroke-dasharray="14 10"/>`;
 }
-/* paesaggio piovoso oltre il vetro: colline nella nebbia, alberi tondi */
+/* paesaggio (Ep.1, piovoso) oltre il vetro: colline nella nebbia, alberi tondi */
 function landscape(gx,gy,gw,gh,seed){
   const r=rng(seed);
   const hill=(lvl,amp,fill)=>{ const y=gy+gh*lvl; return `<path d="M${gx},${y} C${gx+gw*.18},${y-amp} ${gx+gw*.32},${y+amp*.4} ${gx+gw*.5},${y-amp*.3} S${gx+gw*.84},${y-amp*1.1} ${gx+gw},${y-amp*.2} L${gx+gw},${gy+gh} L${gx},${gy+gh} Z" fill="${fill}"/>`; };
@@ -505,6 +505,28 @@ function landscape(gx,gy,gw,gh,seed){
   return `${hill(.55,gh*.12,'#9FB2BE')}<rect x="${gx}" y="${gy+gh*.45}" width="${gw}" height="${gh*.2}" fill="url(#mist)" opacity=".7"/>
     ${hill(.7,gh*.08,'#96AAB5')}${trees}${hill(.82,gh*.05,'#8FA3AE')}
     <rect x="${gx}" y="${gy+gh*.6}" width="${gw}" height="${gh*.4}" fill="url(#fog)" opacity=".8"/>`;
+}
+/* neve: colline bianche-crema, alberi con il cappuccio di neve */
+function snowLandscape(gx,gy,gw,gh,seed){
+  const r=rng(seed);
+  const hill=(lvl,amp,fill)=>{ const y=gy+gh*lvl; return `<path d="M${gx},${y} C${gx+gw*.18},${y-amp} ${gx+gw*.32},${y+amp*.4} ${gx+gw*.5},${y-amp*.3} S${gx+gw*.84},${y-amp*1.1} ${gx+gw},${y-amp*.2} L${gx+gw},${gy+gh} L${gx},${gy+gh} Z" fill="${fill}"/>`; };
+  let trees=''; const ty=gy+gh*.72;
+  for(let i=0;i<7;i++){ const x=gx+gw*(0.06+i*0.15+r()*0.05), s=0.6+r()*0.6, y=ty+r()*gh*0.06;
+    trees+=`<path d="M${x},${y} V${y-20*s}" stroke="#8A8F93" stroke-width="${4*s}"/>
+      <path d="M${x},${y-78*s} L${x+24*s},${y-18*s} L${x-24*s},${y-18*s} Z" fill="#8FA39A"/>
+      <path d="M${x},${y-78*s} L${x+12*s},${y-48*s} Q${x},${y-42*s} ${x-12*s},${y-48*s} Z" fill="#EDEAE3"/>
+      <path d="M${x-22*s},${y-22*s} Q${x},${y-30*s} ${x+22*s},${y-22*s}" stroke="#EDEAE3" stroke-width="${5*s}" fill="none" stroke-linecap="round"/>`; }
+  return `${hill(.55,gh*.12,'#D9DCDA')}<rect x="${gx}" y="${gy+gh*.45}" width="${gw}" height="${gh*.2}" fill="url(#mist)" opacity=".6"/>
+    ${hill(.7,gh*.08,'#E2E2DD')}${trees}${hill(.82,gh*.05,'#ECE9E2')}
+    <rect x="${gx}" y="${gy+gh*.6}" width="${gw}" height="${gh*.4}" fill="url(#fog)" opacity=".45"/>`;
+}
+function snowOnGlass(x0,y0,w,h,n,seed){
+  const r=rng(seed); let s='';
+  for(let i=0;i<n*1.4;i++){ const x=x0+r()*w, y=y0+r()*h, rr=1.8+r()*3.6;
+    s+=`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${rr.toFixed(1)}" fill="#F1EDE6" opacity="${(.55+r()*.35).toFixed(2)}"/>`; }
+  // un velo di neve sul bordo basso del vetro
+  s+=`<path d="M${x0},${y0+h} L${x0},${y0+h-14} Q${x0+w*.25},${y0+h-26} ${x0+w*.5},${y0+h-16} T${x0+w},${y0+h-18} L${x0+w},${y0+h} Z" fill="#EFEBE4"/>`;
+  return s;
 }
 function rainOnGlass(x0,y0,w,h,n,seed){
   const r=rng(seed); let s='';
@@ -529,7 +551,7 @@ function windowPane({x,y,w,h,id,seed=3,curtains=false}){
     <rect x="${x}" y="${y}" width="${w}" height="${h}" rx="16" fill="url(#gFrame)" ${stroke(3)}/>
     <rect x="${x+10}" y="${y+10}" width="${w-20}" height="${h-20}" rx="12" fill="none" stroke="#BFAF99" stroke-width="3"/>
     <rect x="${gx}" y="${gy}" width="${gw}" height="${gh}" rx="10" fill="url(#gGlass)"/>
-    <g clip-path="url(#${id})">${landscape(gx,gy,gw,gh,seed)}${rainOnGlass(gx,gy,gw,gh,Math.round(gw*gh/7000),seed+1)}
+    <g clip-path="url(#${id})">${snowLandscape(gx,gy,gw,gh,seed)}${snowOnGlass(gx,gy,gw,gh,Math.round(gw*gh/7000),seed+1)}
       <path d="M${gx+gw*.12},${gy} L${gx+gw*.3},${gy} L${gx+gw*.08},${gy+gh} L${gx-gw*.1},${gy+gh} Z" fill="${C.shine}" opacity=".08"/></g>
     <rect x="${x+w/2-7}" y="${gy}" width="14" height="${gh}" fill="url(#gFrame)" ${stroke(2.4)}/>
     <rect x="${gx}" y="${y+h/2-7}" width="${gw}" height="14" fill="url(#gFrame)" ${stroke(2.4)}/>
@@ -704,6 +726,51 @@ function cardboardFlat(x,y){
 }
 
 const sceneMarkup = [
+/* ---- Scena 0: Respirare davanti alla finestra (sempre in apertura) ---- */
+`<g class="scene" id="sR">
+  ${room({floorY:612, seed:2})}
+  <path d="M470,612 L1130,612 L1290,900 L310,900 Z" fill="#E1E7E8" opacity=".28"/>
+  ${rug(800,808,600,86)}
+  ${bookshelf(40,612,4)}
+  ${picture(1310,120,130,104,doodle.rainbow)}${picture(1460,170,100,86,doodle.tiger)}
+  ${plant(1380,700,1.15)}
+  ${lamp(1530,690)}
+  ${windowPane({x:470,y:60,w:660,h:470,id:'clipR',seed:7,curtains:true})}
+  <circle cx="800" cy="296" r="154" fill="none" stroke="${C.amber}" stroke-width="2.5" stroke-dasharray="4 12" stroke-linecap="round" opacity=".55"/>
+  <circle id="breathGlow" cx="800" cy="296" r="90" fill="url(#breathGlow)"/>
+  <circle id="breath" cx="800" cy="296" r="70" fill="${C.amber}" fill-opacity=".3" stroke="${C.amber}" stroke-width="4" stroke-opacity=".85"/>
+  <g id="bIn">${T('inspira',800,306,32)}</g>
+  <g id="bOut" opacity="0">${T('espira',800,306,32)}</g>
+  ${shadow(545,774,78)}${shadow(1055,774,72)}
+  ${drawZampa({id:'zR', x:545, y:772, gaze:[2,-3]})}
+  ${drawLuce({id:'lR', x:1055, y:772, gaze:[-2,-3]})}
+</g>`,
+
+/* ---- Scena 0b: Primo piano sul vetro, un fiocco di neve ---- */
+`<g class="scene" id="sN">
+  <rect width="1600" height="900" fill="url(#gFrame)"/>
+  <path d="M0,30 H1600 M0,870 H1600" stroke="#BFAF99" stroke-width="3"/>
+  ${[120,380,700,1050,1380].map(x=>`<path d="M${x},6 q30,8 60,0" stroke="#BFAF99" stroke-width="2.4" fill="none"/>`).join('')}
+  <clipPath id="clipN"><rect x="60" y="44" width="1480" height="812" rx="26"/></clipPath>
+  <rect x="60" y="44" width="1480" height="812" rx="26" fill="url(#gGlass)"/>
+  <g clip-path="url(#clipN)">
+    ${snowLandscape(60,44,1480,812,21)}
+    ${snowOnGlass(60,44,1480,812,90,11)}
+    <path d="M200,44 L420,44 L160,856 L-60,856 Z" fill="${C.shine}" opacity=".07"/>
+    <path id="flakePath" d="M300,90 C220,220 520,240 600,300 S460,430 760,440 S1060,400 1020,500 S1120,540 1180,540" fill="none" stroke="none"/>
+    <g id="flake" transform="translate(300,90)"><g transform="scale(1.35)"><g id="flakeRot">
+      <circle r="40" fill="#F1EDE6" opacity=".35"/>
+      ${[0,60,120,180,240,300].map(a=>`<g transform="rotate(${a})">
+        <path d="M0,0 V-34 M0,-14 L-9,-23 M0,-14 L9,-23 M0,-25 L-6,-31 M0,-25 L6,-31" stroke="#9FB0BA" stroke-width="7.5" stroke-linecap="round" fill="none"/>
+        <path d="M0,0 V-34 M0,-14 L-9,-23 M0,-14 L9,-23 M0,-25 L-6,-31 M0,-25 L6,-31" stroke="#F3F0EA" stroke-width="3.6" stroke-linecap="round" fill="none"/></g>`).join('')}
+      <circle r="6" fill="#F3F0EA" stroke="#9FB0BA" stroke-width="2"/>
+    </g></g></g>
+  </g>
+  <rect x="60" y="44" width="1480" height="812" rx="26" fill="none" ${stroke(3)}/>
+  ${drawZampa({id:'zN', x:270, y:1060, s:1.5, arm:-150, gaze:[3,-4]})}
+  ${drawLuce({id:'lN', x:1330, y:1060, s:1.5, gaze:[-4,-4]})}
+</g>`,
+
 /* ---- Scena 1: Toc toc, arrivano due elfi ---- */
 `<g class="scene" id="s1">
   ${room({floorY:612, seed:2})}
@@ -837,6 +904,8 @@ $('yinyang').innerHTML = `
    ========================================================= */
 /* riferimenti elementi animati */
 const el = {
+  breath:$('breath'), breathGlow:$('breathGlow'), bIn:$('bIn'), bOut:$('bOut'),
+  flake:$('flake'), flakeRot:$('flakeRot'), flakePath:$('flakePath'), lNeyes:$('lN-eyes'),
   e1p:$('e1p'), e1b:$('e1b'), z1e:$('z1-eyes'), l1e:$('l1-eyes'),
   lab2p:$('lab2p'), lab2b:$('lab2b'), su2p:$('su2p'), giu2p:$('giu2p'), su2b:$('su2b'), giu2b:$('giu2b'),
   cap3:$('cap3'), dots:[0,1,2].map(i=>$('dot'+i)), dots3:$('dots3'), bubble3:$('bubble3'), glue3:$('glue3'), bowl3:$('bowl3'),
@@ -857,7 +926,32 @@ const BALL_FROM = [430,654];
 const BALL_TO = [[750,544],[800,572],[850,544],[892,342],[992,736]];
 const BALL_T = [[2,4.4],[4.4,6.8],[6.8,9.2],[9.2,11.6],[12,14.6]];
 
+const flakeLen = el.flakePath.getTotalLength();
 const scenes = [
+ { id:'sR', dur:15,
+   subs:[[0,'Fuori <b>nevica</b>. Zampa e Luce <b>respirano piano</b>, insieme.']],
+   update(t){
+     // respiro guidato: 4 s inspiro, 4 s espiro
+     const c = t % 8, inh = c < 4;
+     const p = inh ? ease(c/4) : 1 - ease((c-4)/4);
+     const r = 70 + 82*p;
+     el.breath.setAttribute('r', r.toFixed(2));
+     el.breathGlow.setAttribute('r', (r*1.35).toFixed(2));
+     const w = 0.5 + 0.5*Math.cos(Math.PI*(c-2)/4);
+     const wIn = clamp((w-0.15)/0.7, 0, 1);
+     el.bIn.setAttribute('opacity', wIn.toFixed(3));
+     el.bOut.setAttribute('opacity', (1-wIn).toFixed(3));
+   }},
+ { id:'sN', dur:16,
+   subs:[[0,'Un <b>fiocco di neve</b> scende lento. Luce lo segue con gli <b>occhi</b>.']],
+   update(t){
+     const p = seg(t, 2.5, 14.5);
+     const pt = el.flakePath.getPointAtLength(p*flakeLen);
+     el.flake.setAttribute('transform', `translate(${pt.x.toFixed(1)},${pt.y.toFixed(1)})`);
+     el.flakeRot.setAttribute('transform', `rotate(${(p*60).toFixed(2)})`);
+     const ex=1330, ey=1060-288*0.93*1.5, dx=pt.x-ex, dy=pt.y-ey, d=Math.hypot(dx,dy)||1;
+     el.lNeyes.setAttribute('transform', `translate(${(dx/d*5.5).toFixed(2)},${(dy/d*5).toFixed(2)})`);
+   }},
  { id:'s1', dur:15,
    subs:[[0,'Toc toc. Due piccoli <b>elfi</b> arrivano a casa di Zampa e Luce.']],
    update(t){
@@ -1000,7 +1094,7 @@ function tick(now){
 }
 
 /* =========================================================
-   SUONO PIOGGIA – rumore rosa filtrato passa-basso (Web Audio)
+   SUONO NEVE – rumore rosa ovattato (doppio passa-basso) (Web Audio)
    ========================================================= */
 const audio = { ctx:null, src:null, gain:null, on:false };
 function pinkBuffer(ctx, secs){
@@ -1023,13 +1117,13 @@ function rainOn(){
   if(!audio.ctx) audio.ctx = new AC();
   const ctx = audio.ctx; ctx.resume();
   const src = ctx.createBufferSource(); src.buffer = pinkBuffer(ctx, 9); src.loop = true;
-  const lp1 = ctx.createBiquadFilter(); lp1.type='lowpass'; lp1.frequency.value=900; lp1.Q.value=0.4;
-  const lp2 = ctx.createBiquadFilter(); lp2.type='lowpass'; lp2.frequency.value=1400; lp2.Q.value=0.3;
-  const hp  = ctx.createBiquadFilter(); hp.type='highpass'; hp.frequency.value=60;
+  const lp1 = ctx.createBiquadFilter(); lp1.type='lowpass'; lp1.frequency.value=420; lp1.Q.value=0.3;
+  const lp2 = ctx.createBiquadFilter(); lp2.type='lowpass'; lp2.frequency.value=650; lp2.Q.value=0.2;
+  const hp  = ctx.createBiquadFilter(); hp.type='highpass'; hp.frequency.value=40;
   const g = ctx.createGain(); g.gain.value = 0;
   src.connect(hp).connect(lp1).connect(lp2).connect(g).connect(ctx.destination);
   const now = ctx.currentTime;
-  g.gain.setValueAtTime(0, now); g.gain.linearRampToValueAtTime(0.32, now + 4);   // entra molto piano
+  g.gain.setValueAtTime(0, now); g.gain.linearRampToValueAtTime(0.42, now + 5);   // neve: ovattata, entra molto piano
   src.start();
   audio.src = src; audio.gain = g; audio.on = true;
 }
@@ -1064,7 +1158,7 @@ sceneEls[0].classList.add('on');
 
 /* anteprima diretta: #scena=3&t=10 */
 const m = location.hash.match(/scena=(\d)(?:&t=([\d.]+))?/);
-if(m){ start(false); const i = clamp(+m[1]-1,0,4); if(i>0) goTo(i); S.prev=null; sceneEls.forEach((e,k)=>e.classList.toggle('on',k===i)); S.t = +(m[2]||0); }
+if(m){ start(false); const i = clamp(+m[1]-1,0,scenes.length-1); if(i>0) goTo(i); S.prev=null; sceneEls.forEach((e,k)=>e.classList.toggle('on',k===i)); S.t = +(m[2]||0); }
 
 requestAnimationFrame(t=>{ S.last=t; requestAnimationFrame(tick); });
 })();
